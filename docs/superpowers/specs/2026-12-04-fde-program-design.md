@@ -10,13 +10,13 @@ The learner learns best through projects. The original roadmap is ~180 links and
 
 ## 2. Learner profile (what the design is built around)
 
-- Career changer: background in music, European sales/marketing, teaching, and ~2 years as a post-production data technician (backup/archive, ingest automation). No CS degree, no SWE job history.
-- Strong on the "customer" half of FDE: discovery, scoping, specs, pitching, governance (GDPR, EU AI Act), lean process thinking. Has drafted a lean + AI consulting offer (diagnostic → pilot → run, measured error rates, human checkpoints).
+- Career changer. No CS degree, no software engineering job history.
+- Strong on the "customer" half of FDE: discovery, scoping, specs, pitching, governance (GDPR, EU AI Act), lean process thinking.
 - Builds extensively *through* Claude Code; **can write very little code unassisted**. This is the critical path.
 - Trilingual FR / EN / DE.
 - Time: ~20 h/week for 26 weeks (~520 h).
 - Target markets: Paris/France, DACH, EU remote.
-- Domains of interest: back-office documents, public sector / NGO, environment (wetland / geodata work in an existing project).
+- Domains of interest: back-office documents, public sector / NGO, environment.
 
 ## 3. Goals, non-goals, anti-goals
 

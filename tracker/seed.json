@@ -14,7 +14,7 @@
       "week": 1,
       "phase": 0,
       "hours": 1.0,
-      "title": "Create `.private/forbidden-words.txt` (partner, client and personal names that must never be committed)",
+      "title": "In the tracker, list the names the leak check must block (partner, client, personal); the coach copies them to the git-ignored `.private/forbidden-words.txt`",
       "kind": "task"
     },
     {

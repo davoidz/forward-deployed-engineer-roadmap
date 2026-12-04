@@ -1,6 +1,12 @@
 # k00 · Baseline (90 min)
 
-Your starting point. You will do this exact kata three times: in week 1, week 9 and week 26. Write your time and how far you got in the journal each time. Delete your solution after each run (`git checkout exercises/phase1/k00_baseline/baseline.py`) so the next run starts from scratch.
+Your starting point. You will do this exact kata three times: in week 1, week 9 and week 26. Write your time and how far you got in the journal each time. Commit your solution after each run, then reset the file so the next run starts from scratch:
+
+```bash
+cp exercises/phase1/k00_baseline/stub/baseline.py exercises/phase1/k00_baseline/baseline.py
+```
+
+Never edit `stub/baseline.py`.
 
 ## The task
 

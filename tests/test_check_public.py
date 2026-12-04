@@ -56,3 +56,22 @@ def test_main_skips_lines_marked_ignore(tmp_path):
     f = tmp_path / "notes.md"
     f.write_text("sample: 06 12 34 56 78 <!-- check-public: ignore -->\n")  # check-public: ignore
     assert main([str(f)]) == 0
+
+
+def test_word_list_is_found_from_the_hub_not_the_working_directory():
+    from pathlib import Path
+
+    from tools import check_public
+
+    hub = Path(check_public.__file__).resolve().parent.parent
+    assert check_public.DEFAULT_FORBIDDEN == hub / ".private" / "forbidden-words.txt"
+
+
+def test_missing_word_list_prints_a_warning(tmp_path, monkeypatch, capsys):
+    from tools import check_public
+
+    monkeypatch.setattr(check_public, "DEFAULT_FORBIDDEN", tmp_path / "missing.txt")
+    clean = tmp_path / "a.md"
+    clean.write_text("nothing personal\n")
+    assert check_public.main([str(clean)]) == 0
+    assert "names are NOT checked" in capsys.readouterr().err

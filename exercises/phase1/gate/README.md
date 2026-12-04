@@ -6,7 +6,7 @@ This is the exam that ends strict mode. Pass it and the coach may start writing 
 
 - 4 hours, in one or two sittings. Write your start and end times in the journal.
 - No AI-written code. No hints from the coach during the 4 hours. Docs and your own earlier katas are allowed; that's what they are for.
-- Work in `exercises/phase1/gate/` (your own files next to this README).
+- Work in `exercises/phase1/gate/` (your own files next to this README). Run your tests with `uv run pytest exercises/phase1/gate`: this folder's modules are imported before any kata module with the same name.
 
 ## The brief
 

@@ -6,6 +6,9 @@ the git-ignored file .private/forbidden-words.txt (one per line, # comments).
     uv run python -m tools.check_public [files...]
 
 With no files, checks the files staged for commit. Exit code 1 on any leak.
+The word list is read from the hub, so a portfolio repo can be checked with
+
+    uv run --project <hub> python <hub>/tools/check_public.py $(git ls-files)
 A line containing "check-public: ignore" is skipped (for deliberate fake samples).
 """
 
@@ -19,7 +22,7 @@ from pathlib import Path
 EMAIL_RE = re.compile(r"[\w.+-]+@([\w-]+(?:\.[\w-]+)+)")
 ALLOWED_EMAIL_DOMAINS = ("example.com", "example.org", "example.net")
 PHONE_RE = re.compile(r"(?<![\w.,+-])(?:\+33\s?|0)[1-9](?:[\s.]?\d{2}){4}(?![\w.,])")
-DEFAULT_FORBIDDEN = Path(".private/forbidden-words.txt")
+DEFAULT_FORBIDDEN = Path(__file__).resolve().parent.parent / ".private" / "forbidden-words.txt"
 IGNORE_MARKER = "check-public: ignore"
 
 
@@ -39,7 +42,8 @@ def find_leaks(text: str, forbidden: list[str]) -> list[str]:
     return leaks
 
 
-def load_forbidden(path: Path = DEFAULT_FORBIDDEN) -> list[str]:
+def load_forbidden(path: Path | None = None) -> list[str]:
+    path = path or DEFAULT_FORBIDDEN
     if not path.exists():
         return []
     words = []
@@ -61,6 +65,9 @@ def _staged_files() -> list[str]:
 def main(argv: list[str]) -> int:
     files = argv or _staged_files()
     forbidden = load_forbidden()
+    if not DEFAULT_FORBIDDEN.exists():
+        print(f"WARNING: {DEFAULT_FORBIDDEN} is missing, so names are NOT checked. "
+              "Recreate it (fde-start does this from the tracker).", file=sys.stderr)
     found = False
     for name in files:
         path = Path(name)

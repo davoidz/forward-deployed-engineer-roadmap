@@ -4,7 +4,7 @@
 
 ## Goal
 
-An MCP server over public French water data (Hub'Eau hydrometry API) and an agent that answers an analyst's questions by calling it, with a person approving anything costly, full traces, and an eval of agent tasks. Deployed on **Microsoft Foundry** with Claude, so the work doubles as AI-103 exam preparation. A standalone repo: themed on your wetland interests, not connected to any private project.
+An MCP server over public French water data (Hub'Eau hydrometry API) and an agent that answers an analyst's questions by calling it, with a person approving anything costly, full traces, and an eval of agent tasks. Deployed on **Microsoft Foundry** with Claude, so the work doubles as AI-103 exam preparation. A standalone repo, not connected to any private project.
 
 ## What it must contain
 

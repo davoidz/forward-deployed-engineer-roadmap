@@ -20,7 +20,7 @@ A working toolchain, a clean public profile, and an honest measurement of where 
 ### Week 1
 
 - [ ] W01-1 | 3h | Install the toolchain: uv, git, VS Code; clone this repo; `uv sync`; `git config core.hooksPath .githooks`
-- [ ] W01-2 | 1h | Create `.private/forbidden-words.txt` (partner, client and personal names that must never be committed)
+- [ ] W01-2 | 1h | In the tracker, list the names the leak check must block (partner, client, personal); the coach copies them to the git-ignored `.private/forbidden-words.txt`
 - [ ] W01-3 | 2h | GitHub profile cleanup: archive or unpin irrelevant forks, write a short profile README
 - [ ] W01-4 | 1h | Create Anthropic and Mistral API keys; make one API call each by following their quickstarts
 - [ ] W01-5 | 1.5h | Run the k00 baseline kata (90 min, unaided) and record time and result in the journal
@@ -35,9 +35,9 @@ A working toolchain, a clean public profile, and an honest measurement of where 
 
 - Page: https://claude.ai/artifact/R2oAxtonxVTUzoR2ip1WSW (private to you; slug `c29b86a6-f0a9-4672-8af5-88c05f77d5ab`).
 - Storage: the page's database, readable and writable by the owner only. Two documents:
-  - `fde/progress`: `{"start": "YYYY-MM-DD", "done": {"W01-1": "YYYY-MM-DD"}, "gates": {"0": {"passed": true, "date": "YYYY-MM-DD", "note": "..."}}, "hours": [{"date": "YYYY-MM-DD", "hours": 2.5, "note": "..."}]}`
-  - `fde/private`: `{"targets": ["..."], "applications": [{"date", "org", "role", "status"}], "notes": "..."}`
-- The coach reads and writes these with the artifact database tools (`db_get`, `db_write` with `ifVersion`). Gates are written only by the coach.
+  - `fde/progress`: `{"start": "YYYY-MM-DD", "done": {"W01-1": "YYYY-MM-DD"}, "gates": {"0": {"passed": true, "date": "YYYY-MM-DD", "note": "..."}}, "hours": {"<unique id>": {"date": "YYYY-MM-DD", "hours": 2.5, "note": "..."}}}`. A `done` or `hours` value of `null` means unticked or deleted.
+  - `fde/private`: `{"targets": ["..."], "applications": [{"date", "org", "role", "status"}], "notes": "...", "forbidden": ["names the leak check blocks"]}`
+- The coach reads and writes these with the artifact database tools (`db_get`, `db_write` with `merge` and `ifVersion`), sending only the keys that change. Gates are written only by the coach; the page never writes them.
 - The page inlines the plan. After changing any file in `program/`, run `uv run python -m tools.build_tracker` and republish `tracker/index.html`.
 
 ## Gate

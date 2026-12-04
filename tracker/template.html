@@ -110,6 +110,10 @@ ul.plain{list-style:none;margin:0;padding:0}ul.plain li{display:flex;justify-con
     <h2 style="font-size:17px;margin-top:22px">Applications</h2>
     <div class="scroll"><table><thead><tr><th>Date</th><th>Organisation</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody id="apps"></tbody></table></div>
     <div class="row"><input type="date" id="aDate" aria-label="Application date"><input id="aOrg" placeholder="Organisation" aria-label="Organisation"><input id="aRole" placeholder="Role" aria-label="Role"><button id="aAdd">Add application</button></div>
+    <h2 style="font-size:17px;margin-top:22px">Names the leak check blocks</h2>
+    <p class="sub" style="margin:0 0 6px">Partner, client and personal names. At the start of a session the coach copies them into the git-ignored <code>.private/forbidden-words.txt</code>, so commits can't leak them.</p>
+    <ul class="plain" id="words"></ul>
+    <div class="row"><input id="wName" placeholder="Name or phrase" aria-label="Blocked name"><button id="wAdd">Add</button></div>
     <h2 style="font-size:17px;margin-top:22px">Notes</h2>
     <textarea id="notes" aria-label="Private notes" placeholder="Contacts to follow up, interview notes, ideas."></textarea>
   </section>
@@ -131,8 +135,12 @@ const fmtH = n => (Math.round(n*100)/100).toString();
 
 let progress = normProgress(null), priv = normPrivate(null);
 let selWeek = 1, writable = true, online = false;
-function normProgress(d){d=d||{};return{start:isDate(d.start)?d.start:null,done:(d.done&&typeof d.done==="object"&&!Array.isArray(d.done))?d.done:{},gates:(d.gates&&typeof d.gates==="object")?d.gates:{},hours:Array.isArray(d.hours)?d.hours.filter(x=>x&&isDate(x.date)&&Number(x.hours)>0):[]}}
-function normPrivate(d){d=d||{};return{targets:Array.isArray(d.targets)?d.targets.map(String):[],applications:Array.isArray(d.applications)?d.applications.filter(a=>a&&typeof a==="object"):[],notes:typeof d.notes==="string"?d.notes:""}}
+const canWrite = () => writable && online;
+function normProgress(d){d=d||{};const obj=v=>v&&typeof v==="object"&&!Array.isArray(v)?v:{};
+  const hrs=Array.isArray(d.hours)?Object.fromEntries(d.hours.map((x,i)=>["legacy"+i,x])):obj(d.hours);
+  return{start:isDate(d.start)?d.start:null,done:Object.fromEntries(Object.entries(obj(d.done)).filter(([,v])=>v)),gates:obj(d.gates),
+    hours:Object.fromEntries(Object.entries(hrs).filter(([,x])=>x&&isDate(x.date)&&Number(x.hours)>0))}}
+function normPrivate(d){d=d||{};const list=v=>Array.isArray(v)?v.map(String):[];return{targets:list(d.targets),forbidden:list(d.forbidden),applications:Array.isArray(d.applications)?d.applications.filter(a=>a&&typeof a==="object"):[],notes:typeof d.notes==="string"?d.notes:""}}
 function weekOf(dateStr){return progress.start?Math.floor((dayNum(dateStr)-dayNum(progress.start))/7)+1:null}
 function currentWeek(){const w=weekOf(todayStr());return w==null?1:Math.min(Math.max(w,1),WEEKS)}
 function phaseOf(w){const ps=TASKS.filter(t=>t.week===w&&t.phase!==9).map(t=>t.phase);return ps.length?Math.min(...ps):null}
@@ -140,8 +148,8 @@ function title(text){return text.split("`").map((p,i)=>i%2?h("code",{},p):p)}
 
 function render(){
   const cur=currentWeek(), started=!!progress.start, wk=weekOf(todayStr());
-  $("startSheet").classList.toggle("hide",started||!writable||!online);
-  $("changeStart").classList.toggle("hide",!started||!writable||!online);
+  $("startSheet").classList.toggle("hide",started||!canWrite());
+  $("changeStart").classList.toggle("hide",!started||!canWrite());
   const ph=phaseOf(cur);
   $("title").textContent=!started?"FDE Program: not started":wk<1?`Starts in ${dayNum(progress.start)-dayNum(todayStr())} days`:wk>WEEKS?"Program complete":`Week ${cur} of ${WEEKS}`;
   $("subtitle").textContent=started?`Phase ${ph}: ${PHASES[ph]}. Week 1 began ${progress.start}.`:"Set the start date to see where you are.";
@@ -149,7 +157,7 @@ function render(){
 }
 function taskItem(t){
   const done=!!progress.done[t.id];
-  const box=h("input",{type:"checkbox",id:"c-"+t.id,checked:done,disabled:!writable,onchange:e=>toggle(t.id,e.target.checked)});
+  const box=h("input",{type:"checkbox",id:"c-"+t.id,checked:done,disabled:!canWrite(),onchange:e=>toggle(t.id,e.target.checked)});
   return h("li",{class:"task"+(done?" done":"")},h("label",{for:"c-"+t.id},box,h("span",{class:"t"},h("span",{},`${t.id} · `),...title(t.title))),h("span",{class:"kind"},`${fmtH(t.hours)} h${t.kind!=="task"?" · "+t.kind:""}`));
 }
 function renderWeek(){
@@ -160,7 +168,7 @@ function renderWeek(){
   const cur=currentWeek(), od=progress.start&&selWeek===cur?TASKS.filter(t=>t.week<cur&&!progress.done[t.id]):[];
   $("overdueBox").classList.toggle("hide",!od.length);$("overdue").replaceChildren(...od.map(taskItem));
 }
-function loggedByWeek(){const m={};for(const e of progress.hours){const w=weekOf(e.date);if(w)m[w]=(m[w]||0)+Number(e.hours)}return m}
+function loggedByWeek(){const m={};for(const e of Object.values(progress.hours)){const w=weekOf(e.date);if(w)m[w]=(m[w]||0)+Number(e.hours)}return m}
 function renderWeeks(cur){
   const logged=loggedByWeek(), rows=[];
   for(let w=1;w<=WEEKS;w++){
@@ -180,47 +188,52 @@ function renderGates(){
   $("gates").replaceChildren(...rows);
 }
 function renderHours(){
-  const list=progress.hours.map((e,i)=>({e,i})).sort((a,b)=>b.e.date.localeCompare(a.e.date)).slice(0,10);
-  $("hours").replaceChildren(...(list.length?list.map(({e,i})=>h("li",{},h("span",{},`${e.date} · ${fmtH(Number(e.hours))} h${e.note?" · "+e.note:""}`),writable?h("button",{class:"x","aria-label":"Delete entry",onclick:()=>{progress.hours.splice(i,1);save("progress")}},"×"):null)):[h("li",{},"No hours logged yet.")]));
+  const list=Object.entries(progress.hours).map(([i,e])=>({e,i})).sort((a,b)=>b.e.date.localeCompare(a.e.date)).slice(0,10);
+  $("hours").replaceChildren(...(list.length?list.map(({e,i})=>h("li",{},h("span",{},`${e.date} · ${fmtH(Number(e.hours))} h${e.note?" · "+e.note:""}`),canWrite()?h("button",{class:"x","aria-label":"Delete entry",onclick:()=>patch("progress",{hours:{[i]:null}})},"×"):null)):[h("li",{},"No hours logged yet.")]));
 }
 function renderMargin(cur){
   const ts=TASKS.filter(t=>t.week===cur), done=ts.filter(t=>progress.done[t.id]).length, logged=loggedByWeek()[cur]||0, plan=ts.reduce((s,t)=>s+t.hours,0);
-  const all=Object.keys(progress.done).length, total=progress.hours.reduce((s,e)=>s+Number(e.hours),0), passed=[0,1,2,3,4,5].filter(p=>(progress.gates[p]||progress.gates[String(p)]||{}).passed).length;
+  const all=Object.keys(progress.done).length, total=Object.values(progress.hours).reduce((s,e)=>s+Number(e.hours),0), passed=[0,1,2,3,4,5].filter(p=>(progress.gates[p]||progress.gates[String(p)]||{}).passed).length;
   const od=progress.start?TASKS.filter(t=>t.week<cur&&!progress.done[t.id]).length:0;
   const item=(lab,val,extra)=>h("p",{},h("span",{class:"lab"},lab),h("span",{class:"big"},val),extra?h("span",{class:"lab"},extra):null);
   $("margin").replaceChildren(item(`Week ${cur} tasks done`,`${done}/${ts.length}`,od?`${od} carried over`:null),item("Hours this week",fmtH(logged),`of ${fmtH(plan)} planned`),item("Gates passed",`${passed}/6`),item("Whole program",`${all}/${TASKS.length}`,`tasks · ${fmtH(total)} h logged`));
 }
 function renderPrivate(){
-  $("targets").replaceChildren(...(priv.targets.length?priv.targets.map((t,i)=>h("li",{},h("span",{},t),writable?h("button",{class:"x","aria-label":"Remove "+t,onclick:()=>{priv.targets.splice(i,1);save("private")}},"×"):null)):[h("li",{},"None yet.")]));
+  $("targets").replaceChildren(...(priv.targets.length?priv.targets.map((t,i)=>h("li",{},h("span",{},t),canWrite()?h("button",{class:"x","aria-label":"Remove "+t,onclick:()=>patch("private",{targets:priv.targets.filter((_,k)=>k!==i)})},"×"):null)):[h("li",{},"None yet.")]));
   $("apps").replaceChildren(...(priv.applications.length?priv.applications.map((a,i)=>h("tr",{},h("td",{class:"d"},String(a.date||"")),h("td",{},String(a.org||"")),h("td",{},String(a.role||"")),
-    h("td",{},h("select",{"aria-label":"Status",disabled:!writable,onchange:e=>{a.status=e.target.value;save("private")}},...STATUSES.map(s=>h("option",{value:s,selected:a.status===s},s)))),
-    h("td",{},writable?h("button",{class:"x","aria-label":"Delete application",onclick:()=>{priv.applications.splice(i,1);save("private")}},"×"):null))):[h("tr",{},h("td",{colspan:5},"No applications yet."))]));
+    h("td",{},h("select",{"aria-label":"Status",disabled:!canWrite(),onchange:e=>patch("private",{applications:priv.applications.map((x,k)=>k===i?{...x,status:e.target.value}:x)})},...STATUSES.map(s=>h("option",{value:s,selected:a.status===s},s)))),
+    h("td",{},canWrite()?h("button",{class:"x","aria-label":"Delete application",onclick:()=>patch("private",{applications:priv.applications.filter((_,k)=>k!==i)})},"×"):null))):[h("tr",{},h("td",{colspan:5},"No applications yet."))]));
+  $("words").replaceChildren(...(priv.forbidden.length?priv.forbidden.map((t,i)=>h("li",{},h("span",{},t),canWrite()?h("button",{class:"x","aria-label":"Remove "+t,onclick:()=>patch("private",{forbidden:priv.forbidden.filter((_,k)=>k!==i)})},"×"):null)):[h("li",{},"None yet. The leak check can't block names until you add them.")]));
   if(document.activeElement!==$("notes"))$("notes").value=priv.notes;
-  for(const id of["tName","tAdd","aDate","aOrg","aRole","aAdd","notes","hDate","hHours","hNote","hAdd"])$(id).disabled=!writable;
+  for(const id of["wName","wAdd","tName","tAdd","aDate","aOrg","aRole","aAdd","notes","hDate","hHours","hNote","hAdd"])$(id).disabled=!canWrite();
 }
 
 // storage
-let db=null, refs={}; const writing={progress:false,private:false}, dirty={progress:false,private:false};
+let db=null, refs={}; const raw={progress:{},private:{}}, exists={progress:false,private:false}, queue={progress:Promise.resolve(),private:Promise.resolve()};
 function setStatus(t){$("status").textContent=t}
-async function save(which){
-  render();
-  if(!db||!writable){setStatus("Not saved: storage is not available in this view.");return}
-  dirty[which]=true; if(writing[which])return;
-  writing[which]=true; setStatus("Saving…");
-  try{while(dirty[which]){dirty[which]=false;await refs[which].set(clone(which==="progress"?progress:priv))}setStatus("Saved.")}
-  catch(e){if(e&&e.code==="invalid_argument"){writable=false;render();setStatus("Read-only: this view can't change the tracker.")}else setStatus("Not saved ("+((e&&e.code)||"error")+"). Try again.")}
-  finally{writing[which]=false}
+function merge(a,b){for(const[k,v]of Object.entries(b)){if(v&&typeof v==="object"&&!Array.isArray(v)&&a[k]&&typeof a[k]==="object"&&!Array.isArray(a[k]))merge(a[k],v);else a[k]=clone(v)}return a}
+function apply(which){if(which==="progress")progress=normProgress(raw.progress);else priv=normPrivate(raw.private)}
+// Write only the fields that changed (a merge), never the whole document: the coach writes
+// gates and hours from other sessions, and a stale local copy must not overwrite them.
+function patch(which,data){
+  if(!canWrite()){setStatus("Not saved: storage is not available in this view.");return}
+  merge(raw[which],data);apply(which);render();setStatus("Saving…");
+  queue[which]=queue[which].then(async()=>{
+    try{if(exists[which])await refs[which].update(clone(data));else{await refs[which].set(clone(raw[which]));exists[which]=true}setStatus("Saved.")}
+    catch(e){if(e&&e.code==="invalid_argument"&&exists[which]){writable=false;render();setStatus("Read-only: this view can't change the tracker.")}else setStatus("Not saved ("+((e&&e.code)||"error")+"). Try again.")}
+  });
 }
-function toggle(id,on){if(on)progress.done[id]=todayStr();else delete progress.done[id];save("progress")}
+function toggle(id,on){patch("progress",{done:{[id]:on?todayStr():null}})}
 $("prev").onclick=()=>{selWeek=Math.max(1,selWeek-1);render()};
 $("next").onclick=()=>{selWeek=Math.min(WEEKS,selWeek+1);render()};
 $("today").onclick=()=>{selWeek=currentWeek();render()};
-$("startSave").onclick=()=>{const v=$("startInput").value;if(!isDate(v))return;progress.start=v;selWeek=currentWeek();save("progress")};
+$("startSave").onclick=()=>{const v=$("startInput").value;if(!isDate(v))return;patch("progress",{start:v});selWeek=currentWeek();render()};
 $("changeStart").onclick=()=>{$("startInput").value=progress.start||"";$("startSheet").classList.remove("hide");$("startInput").focus()};
-$("hAdd").onclick=()=>{const d=$("hDate").value,n=Number($("hHours").value);if(!isDate(d)||!(n>0))return;progress.hours.push({date:d,hours:n,note:$("hNote").value.trim()});$("hHours").value="";$("hNote").value="";save("progress")};
-$("tAdd").onclick=()=>{const v=$("tName").value.trim();if(!v)return;priv.targets.push(v);$("tName").value="";save("private")};
-$("aAdd").onclick=()=>{const org=$("aOrg").value.trim();if(!org)return;priv.applications.push({date:$("aDate").value||todayStr(),org,role:$("aRole").value.trim(),status:"Applied"});$("aOrg").value="";$("aRole").value="";save("private")};
-let notesTimer=null;$("notes").oninput=()=>{clearTimeout(notesTimer);notesTimer=setTimeout(()=>{priv.notes=$("notes").value;save("private")},800)};
+$("hAdd").onclick=()=>{const d=$("hDate").value,n=Number($("hHours").value);if(!isDate(d)||!(n>0))return;const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);patch("progress",{hours:{[id]:{date:d,hours:n,note:$("hNote").value.trim()}}});$("hHours").value="";$("hNote").value=""};
+$("tAdd").onclick=()=>{const v=$("tName").value.trim();if(!v)return;patch("private",{targets:[...priv.targets,v]});$("tName").value=""};
+$("wAdd").onclick=()=>{const v=$("wName").value.trim();if(!v||priv.forbidden.includes(v))return;patch("private",{forbidden:[...priv.forbidden,v]});$("wName").value=""};
+$("aAdd").onclick=()=>{const org=$("aOrg").value.trim();if(!org)return;patch("private",{applications:[...priv.applications,{date:$("aDate").value||todayStr(),org,role:$("aRole").value.trim(),status:"Applied"}]});$("aOrg").value="";$("aRole").value=""};
+let notesTimer=null;$("notes").oninput=()=>{clearTimeout(notesTimer);notesTimer=setTimeout(()=>{patch("private",{notes:$("notes").value})},800)};
 $("hDate").value=todayStr();
 
 render();
@@ -234,9 +247,9 @@ render();
   const seen={progress:false,private:false};
   for(const k of["progress","private"]){
     refs[k].onSnapshot(s=>{
-      if(!writing[k]){if(k==="progress")progress=normProgress(s.exists?clone(s.data()):null);else priv=normPrivate(s.exists?clone(s.data()):null)}
+      raw[k]=s.exists?clone(s.data()):{};exists[k]=s.exists;apply(k);
       if(!s.metadata.fromCache)seen[k]=true;
-      if(seen.progress&&seen.private){clearTimeout(timer);online=true;if(!writing.progress&&!writing.private)setStatus(writable?"Up to date.":"Read-only view.")}
+      if(seen.progress&&seen.private){clearTimeout(timer);online=true;setStatus(writable?"Up to date.":"Read-only view.")}
       if(k==="progress"&&!render.once){render.once=true;selWeek=currentWeek()}
       render();
     },e=>{clearTimeout(timer);fail("Storage stopped responding ("+e.code+"). Reload to try again.")});
