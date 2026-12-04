@@ -98,7 +98,21 @@ A full FDE engagement, end to end, using his lean + AI method: discovery notes �
 - **Open source (from week 10)**: issues/PRs to libraries used in the projects (docs, bug fixes, examples). Target 3 merged.
 - **Interview drills (from week 14)**: weekly one unassisted coding drill; alternating AI system-design mock and customer-scenario mock, run by the coach, rotating FR/EN/DE.
 - **Job pipeline (from week 18)**: target list (private, in the tracker), Anthropic partners first; one public post per finished project; applications tracked.
-- **Credential (around week 20)**: Claude Certified Developer – Foundations, *if* open to individuals (to verify in Phase 0).
+- **Credentials**: see §6a.
+
+### 6a. Credentials track
+
+Credentials are a screening signal for a career changer (CV filters, recruiters, partner firms that must show certified staff). They do not replace the portfolio. Budget: ~70 h of the 520 h total, never at the expense of a phase gate.
+
+| Credential | When | Cost | Why | Status |
+|---|---|---|---|---|
+| Anthropic Academy course badges (API/Platform, MCP, Claude Code, AI Fluency, agent skills) | Attached to the phase that uses them, ~1–3 h each | Free | Shows Claude-specific fluency; mapped to work he is doing anyway | Available to individuals |
+| **Microsoft Azure AI App and Agent Developer Associate (AI-103)** | Weeks 20–24 | ~€150, check | Azure dominates French/DACH enterprise and public sector; Claude runs in Microsoft Foundry, so one project is deployed there and doubles as exam prep | Replaced AI-102 (retired 30 June 2026); verify in Phase 0 |
+| Anthropic certification exams (e.g. Claude Certified Developer – Foundations, ~$125) | When employed | Usually paid by employer | Strongest Claude signal | Per third-party sources, **only staff of Claude Partner Network firms can register**. Not reachable as an individual; used as a job-search lever: ask partner employers whether they certify staff and nominate for the Frontier Academy |
+
+Rejected: Python entry certificates (PCEP/PCAP; the Phase 1 gate project is a stronger signal), AWS AI Practitioner (foundational, low signal; reconsider only if target employers are AWS-heavy), AWS Generative AI Developer Professional (professional level; too much prep for the time budget).
+
+Consequence for projects: **Project 2 or Project 3 is deployed on Microsoft Foundry** (Claude via Azure), so exam prep and portfolio work overlap. The builder chooses which, based on cost and fit.
 
 ## 7. Mapping to the original roadmap
 
@@ -168,7 +182,7 @@ The original banner image is removed.
 
 ## 11. Decided vs. left to the builder
 
-**Decided:** structure B; sessions always opened in the hub with project repos cloned inside; mode switch on the Phase 1 gate; gates marked by the coach only; Project 3 standalone; 6 phases and gates above; three project domains; phased coach strictness; tracker as single source of truth; Claude + Mistral as model pair; public hub with no personal data.
+**Decided:** credentials track (§6a); structure B; sessions always opened in the hub with project repos cloned inside; mode switch on the Phase 1 gate; gates marked by the coach only; Project 3 standalone; 6 phases and gates above; three project domains; phased coach strictness; tracker as single source of truth; Claude + Mistral as model pair; public hub with no personal data.
 
 **Left to the builder:**
 - Exact week-by-week task lists inside each phase.
