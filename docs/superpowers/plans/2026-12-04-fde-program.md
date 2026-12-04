@@ -79,7 +79,7 @@
 
 **Interfaces:**
 - Produces:
-  - `find_leaks(text: str, forbidden: list[str]) -> list[str]`, which returns the matched snippets. It catches emails, except those on `example.com`/`example.org`/`example.net` domains and `noreply@` addresses. It catches FR phone numbers (`+33 6 12 34 56 78`, `06 12 34 56 78`, `06.12.34.56.78`, `0612345678`) and forbidden words, matched case-insensitively on word boundaries.
+  - `find_leaks(text: str, forbidden: list[str]) -> list[str]`, which returns the matched snippets. It catches emails, except those on `example.com`/`example.org`/`example.net` domains and `noreply@` addresses. It catches FR phone numbers (`+33 6 12 34 56 78`, `06 12 34 56 78`, `06.12.34.56.78`, `0612345678`) and forbidden words, matched case-insensitively on word boundaries. <!-- check-public: ignore -->
   - `load_forbidden(path: Path = Path(".private/forbidden-words.txt")) -> list[str]`, with one word per line and `#` comments. A missing file gives `[]`.
   - CLI `uv run python -m tools.check_public [files...]`. With no files it scans `git diff --cached --name-only --diff-filter=ACM`, skips binary files, prints `path:line: snippet` and exits 1 on any leak.
   - `.githooks/pre-commit` runs that CLI. It's enabled by `git config core.hooksPath .githooks` (documented in `program/00-setup.md`).

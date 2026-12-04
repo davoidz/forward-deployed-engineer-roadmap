@@ -1,0 +1,4 @@
+#!/bin/sh
+# Blocks personal data from being committed to this public repo.
+# Enable once per clone: git config core.hooksPath .githooks
+exec uv run --quiet python -m tools.check_public
