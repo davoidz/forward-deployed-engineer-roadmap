@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FDE Program Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: work tool, plain and exact; the week's state first, then what to do.
+   IDEA: a planning office's wall schedule: ruled sheets, one red mark for "now".
+   PICTURE: this week's task sheet at the top, then the 26-week ruled table.
+   COLOUR and TYPE: stone ground, white sheets, black ink, brick for now and done; night #171513. Schibsted Grotesk 700 + 400.
+   LAYOUT: one column of sheets up to 1240px; above 900px the verdict sits in a right margin. */
+:root{color-scheme:light dark;
+--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#211e1b);--ink:light-dark(#111,#ece8e2);
+--mute:light-dark(#5d5852,#a59e95);--rule:light-dark(#cfcac3,#3a3530);--brick:light-dark(#c8371e,#e2583c);
+--tint:light-dark(#f6e3de,#3a201a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px);display:grid;gap:28px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.wrap{grid-template-columns:minmax(0,1fr) 260px}.margin{grid-column:2;grid-row:1/span 6;position:sticky;top:20px;align-self:start}}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;text-wrap:balance;font-weight:700}
+h2{font-size:21px;margin:0 0 10px;font-weight:700}
+.sub{color:var(--mute);margin:6px 0 0}
+.sheet{background:var(--panel);border:1px solid var(--rule);padding:18px clamp(14px,2.5vw,24px)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 14px;background:transparent;border:1px solid var(--ink);cursor:pointer}
+button.primary{background:var(--ink);color:var(--panel)}
+button.x{min-width:44px;padding:0;border-color:var(--rule);color:var(--mute)}
+input,select,textarea{min-height:44px;padding:8px 10px;background:var(--panel);border:1px solid var(--rule)}
+textarea{width:100%;min-height:140px;resize:vertical}
+:focus-visible{outline:3px solid var(--brick);outline-offset:2px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-size:13px;font-weight:500;color:var(--mute);border-bottom:2px solid var(--ink)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.task label{flex:1 1 auto;display:flex;gap:12px;align-items:flex-start;min-height:44px;cursor:pointer}
+.task input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--brick);flex:none}
+.task.done .t{color:var(--mute);text-decoration:line-through}
+.kind{font-size:13px;color:var(--mute);white-space:nowrap;flex:none}
+code{font-size:14px;background:var(--bg);padding:0 4px}
+.weeks tr{cursor:pointer}.weeks tr.now td{background:var(--tint)}.weeks tr.now td:first-child{box-shadow:inset 4px 0 var(--brick)}
+.weeks tr.sel td{font-weight:700}
+.meter{height:8px;background:var(--bg);position:relative;min-width:60px}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--brick);transition:width .3s}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+.big{font-size:44px;font-weight:700;line-height:1}
+.margin p{margin:0 0 14px}.margin .lab{font-size:13px;color:var(--mute);display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.row>input{flex:1 1 140px}
+.ok{color:var(--brick);font-weight:700}
+#status{font-size:13px;color:var(--mute)}
+ul.plain{list-style:none;margin:0;padding:0}ul.plain li{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px solid var(--rule);padding:4px 0}
+.hide{display:none}
+.scroll{overflow-x:auto}td.d{white-space:nowrap}
+@media(max-width:899px){.margin{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}.margin .big{font-size:32px}.margin p{margin:0 0 8px}}
+@media(max-width:600px){.weeks .ph{display:none}td,th{padding:8px 4px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1 id="title">FDE Program</h1>
+    <p class="sub" id="subtitle"></p>
+  </header>
+
+  <aside class="margin sheet" id="margin" aria-label="Summary"></aside>
+
+  <section class="sheet hide" id="startSheet">
+    <h2>When does week 1 start?</h2>
+    <p class="sub">Pick the Monday of week 1. Everything else is counted from it.</p>
+    <div class="row"><input type="date" id="startInput" aria-label="Start date"><button class="primary" id="startSave">Set start date</button></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="weekHead">
+    <div class="bar">
+      <h2 id="weekHead">Week</h2>
+      <div class="row" style="margin:0"><button id="prev" aria-label="Previous week">←</button><button id="today">This week</button><button id="next" aria-label="Next week">→</button></div>
+    </div>
+    <ul class="plain" id="weekTasks"></ul>
+    <div id="overdueBox" class="hide"><h2 style="margin-top:18px">Carried over from earlier weeks</h2><ul class="plain" id="overdue"></ul></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="planHead">
+    <h2 id="planHead">The 26 weeks</h2>
+    <div class="scroll"><table class="weeks"><thead><tr><th>Week</th><th class="ph">Phase</th><th class="n">Done</th><th class="n">Hours</th><th style="width:30%">Progress</th></tr></thead><tbody id="weeks"></tbody></table></div>
+  </section>
+
+  <section class="sheet" aria-labelledby="gateHead">
+    <h2 id="gateHead">Gates</h2>
+    <p class="sub" style="margin:0 0 8px">Set by the coach after the gate checklist. Read-only here.</p>
+    <table><thead><tr><th>Phase</th><th class="n">Week</th><th>Status</th></tr></thead><tbody id="gates"></tbody></table>
+  </section>
+
+  <section class="sheet" aria-labelledby="hoursHead">
+    <h2 id="hoursHead">Hours log</h2>
+    <div class="row"><input type="date" id="hDate" aria-label="Date"><input type="number" id="hHours" min="0.25" max="16" step="0.25" placeholder="Hours" aria-label="Hours"><input id="hNote" placeholder="What you worked on" aria-label="Note"><button class="primary" id="hAdd">Log hours</button></div>
+    <ul class="plain" id="hours" style="margin-top:10px"></ul>
+  </section>
+
+  <section class="sheet" aria-labelledby="privHead">
+    <h2 id="privHead">Private: job search</h2>
+    <p class="sub" style="margin:0 0 10px">Stored only in this tracker, never in the public repo.</p>
+    <h2 style="font-size:17px">Target organisations</h2>
+    <ul class="plain" id="targets"></ul>
+    <div class="row"><input id="tName" placeholder="Organisation" aria-label="Target organisation"><button id="tAdd">Add</button></div>
+    <h2 style="font-size:17px;margin-top:22px">Applications</h2>
+    <div class="scroll"><table><thead><tr><th>Date</th><th>Organisation</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody id="apps"></tbody></table></div>
+    <div class="row"><input type="date" id="aDate" aria-label="Application date"><input id="aOrg" placeholder="Organisation" aria-label="Organisation"><input id="aRole" placeholder="Role" aria-label="Role"><button id="aAdd">Add application</button></div>
+    <h2 style="font-size:17px;margin-top:22px">Notes</h2>
+    <textarea id="notes" aria-label="Private notes" placeholder="Contacts to follow up, interview notes, ideas."></textarea>
+  </section>
+
+  <footer><p id="status">Loading…</p><button id="changeStart" class="hide">Change start date</button></footer>
+</main>
+<script>
+const SEED = /*SEED*/null;
+const PHASES = {0:"Setup and baseline",1:"Fundamentals",2:"Project 1: Back-office document line",3:"Project 2: Public-sector document assistant",4:"Project 3: Environmental data agent",5:"Capstone engagement",9:"Continuous"};
+const STATUSES = ["Interested","Applied","Interview","Offer","Rejected","Withdrawn"];
+const WEEKS = 26, TASKS = (SEED && SEED.tasks) || [];
+const $ = id => document.getElementById(id);
+function h(tag, props, ...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==false&&v!=null)e.setAttribute(k,v===true?"":v)}for(const c of kids.flat())if(c!=null)e.append(c instanceof Node?c:String(c));return e}
+const clone = o => JSON.parse(JSON.stringify(o));
+const isDate = s => typeof s==="string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const dayNum = s => {const[y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5};
+const todayStr = () => {const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+const fmtH = n => (Math.round(n*100)/100).toString();
+
+let progress = normProgress(null), priv = normPrivate(null);
+let selWeek = 1, writable = true, online = false;
+function normProgress(d){d=d||{};return{start:isDate(d.start)?d.start:null,done:(d.done&&typeof d.done==="object"&&!Array.isArray(d.done))?d.done:{},gates:(d.gates&&typeof d.gates==="object")?d.gates:{},hours:Array.isArray(d.hours)?d.hours.filter(x=>x&&isDate(x.date)&&Number(x.hours)>0):[]}}
+function normPrivate(d){d=d||{};return{targets:Array.isArray(d.targets)?d.targets.map(String):[],applications:Array.isArray(d.applications)?d.applications.filter(a=>a&&typeof a==="object"):[],notes:typeof d.notes==="string"?d.notes:""}}
+function weekOf(dateStr){return progress.start?Math.floor((dayNum(dateStr)-dayNum(progress.start))/7)+1:null}
+function currentWeek(){const w=weekOf(todayStr());return w==null?1:Math.min(Math.max(w,1),WEEKS)}
+function phaseOf(w){const ps=TASKS.filter(t=>t.week===w&&t.phase!==9).map(t=>t.phase);return ps.length?Math.min(...ps):null}
+function title(text){return text.split("`").map((p,i)=>i%2?h("code",{},p):p)}
+
+function render(){
+  const cur=currentWeek(), started=!!progress.start, wk=weekOf(todayStr());
+  $("startSheet").classList.toggle("hide",started||!writable||!online);
+  $("changeStart").classList.toggle("hide",!started||!writable||!online);
+  const ph=phaseOf(cur);
+  $("title").textContent=!started?"FDE Program: not started":wk<1?`Starts in ${dayNum(progress.start)-dayNum(todayStr())} days`:wk>WEEKS?"Program complete":`Week ${cur} of ${WEEKS}`;
+  $("subtitle").textContent=started?`Phase ${ph}: ${PHASES[ph]}. Week 1 began ${progress.start}.`:"Set the start date to see where you are.";
+  renderWeek(); renderWeeks(cur); renderGates(); renderHours(); renderMargin(cur); renderPrivate();
+}
+function taskItem(t){
+  const done=!!progress.done[t.id];
+  const box=h("input",{type:"checkbox",id:"c-"+t.id,checked:done,disabled:!writable,onchange:e=>toggle(t.id,e.target.checked)});
+  return h("li",{class:"task"+(done?" done":"")},h("label",{for:"c-"+t.id},box,h("span",{class:"t"},h("span",{},`${t.id} · `),...title(t.title))),h("span",{class:"kind"},`${fmtH(t.hours)} h${t.kind!=="task"?" · "+t.kind:""}`));
+}
+function renderWeek(){
+  const ts=TASKS.filter(t=>t.week===selWeek), ph=phaseOf(selWeek);
+  $("weekHead").textContent=`Week ${selWeek} · ${PHASES[ph]||""}`;
+  $("weekTasks").replaceChildren(...(ts.length?ts.map(taskItem):[h("li",{},"No tasks planned this week.")]));
+  $("prev").disabled=selWeek<=1;$("next").disabled=selWeek>=WEEKS;
+  const cur=currentWeek(), od=progress.start&&selWeek===cur?TASKS.filter(t=>t.week<cur&&!progress.done[t.id]):[];
+  $("overdueBox").classList.toggle("hide",!od.length);$("overdue").replaceChildren(...od.map(taskItem));
+}
+function loggedByWeek(){const m={};for(const e of progress.hours){const w=weekOf(e.date);if(w)m[w]=(m[w]||0)+Number(e.hours)}return m}
+function renderWeeks(cur){
+  const logged=loggedByWeek(), rows=[];
+  for(let w=1;w<=WEEKS;w++){
+    const ts=TASKS.filter(t=>t.week===w), done=ts.filter(t=>progress.done[t.id]).length, plan=ts.reduce((s,t)=>s+t.hours,0);
+    const pct=ts.length?Math.round(100*done/ts.length):0;
+    const tr=h("tr",{class:(progress.start&&w===cur?"now ":"")+(w===selWeek?"sel":""),tabindex:0,onclick:()=>{selWeek=w;render()},onkeydown:e=>{if(e.key==="Enter"){selWeek=w;render()}}},
+      h("td",{},`W${String(w).padStart(2,"0")}`),h("td",{class:"ph"},PHASES[phaseOf(w)]||""),h("td",{class:"n"},`${done}/${ts.length}`),
+      h("td",{class:"n"},`${fmtH(logged[w]||0)} / ${fmtH(plan)}`),h("td",{},h("div",{class:"meter",role:"img","aria-label":`${pct}% done`},h("i",{style:`width:${pct}%`}))));
+    rows.push(tr);
+  }
+  $("weeks").replaceChildren(...rows);
+}
+function renderGates(){
+  const rows=[0,1,2,3,4,5].map(p=>{const g=progress.gates[p]||progress.gates[String(p)]||{}, gt=TASKS.find(t=>t.phase===p&&t.kind==="gate");
+    return h("tr",{},h("td",{},`${p} · ${PHASES[p]}`),h("td",{class:"n"},gt?`W${String(gt.week).padStart(2,"0")}`:""),
+      h("td",{},g.passed?h("span",{class:"ok"},`Passed ${g.date||""}`):"Not passed",g.note?h("div",{class:"kind"},String(g.note)):null))});
+  $("gates").replaceChildren(...rows);
+}
+function renderHours(){
+  const list=progress.hours.map((e,i)=>({e,i})).sort((a,b)=>b.e.date.localeCompare(a.e.date)).slice(0,10);
+  $("hours").replaceChildren(...(list.length?list.map(({e,i})=>h("li",{},h("span",{},`${e.date} · ${fmtH(Number(e.hours))} h${e.note?" · "+e.note:""}`),writable?h("button",{class:"x","aria-label":"Delete entry",onclick:()=>{progress.hours.splice(i,1);save("progress")}},"×"):null)):[h("li",{},"No hours logged yet.")]));
+}
+function renderMargin(cur){
+  const ts=TASKS.filter(t=>t.week===cur), done=ts.filter(t=>progress.done[t.id]).length, logged=loggedByWeek()[cur]||0, plan=ts.reduce((s,t)=>s+t.hours,0);
+  const all=Object.keys(progress.done).length, total=progress.hours.reduce((s,e)=>s+Number(e.hours),0), passed=[0,1,2,3,4,5].filter(p=>(progress.gates[p]||progress.gates[String(p)]||{}).passed).length;
+  const od=progress.start?TASKS.filter(t=>t.week<cur&&!progress.done[t.id]).length:0;
+  const item=(lab,val,extra)=>h("p",{},h("span",{class:"lab"},lab),h("span",{class:"big"},val),extra?h("span",{class:"lab"},extra):null);
+  $("margin").replaceChildren(item(`Week ${cur} tasks done`,`${done}/${ts.length}`,od?`${od} carried over`:null),item("Hours this week",fmtH(logged),`of ${fmtH(plan)} planned`),item("Gates passed",`${passed}/6`),item("Whole program",`${all}/${TASKS.length}`,`tasks · ${fmtH(total)} h logged`));
+}
+function renderPrivate(){
+  $("targets").replaceChildren(...(priv.targets.length?priv.targets.map((t,i)=>h("li",{},h("span",{},t),writable?h("button",{class:"x","aria-label":"Remove "+t,onclick:()=>{priv.targets.splice(i,1);save("private")}},"×"):null)):[h("li",{},"None yet.")]));
+  $("apps").replaceChildren(...(priv.applications.length?priv.applications.map((a,i)=>h("tr",{},h("td",{class:"d"},String(a.date||"")),h("td",{},String(a.org||"")),h("td",{},String(a.role||"")),
+    h("td",{},h("select",{"aria-label":"Status",disabled:!writable,onchange:e=>{a.status=e.target.value;save("private")}},...STATUSES.map(s=>h("option",{value:s,selected:a.status===s},s)))),
+    h("td",{},writable?h("button",{class:"x","aria-label":"Delete application",onclick:()=>{priv.applications.splice(i,1);save("private")}},"×"):null))):[h("tr",{},h("td",{colspan:5},"No applications yet."))]));
+  if(document.activeElement!==$("notes"))$("notes").value=priv.notes;
+  for(const id of["tName","tAdd","aDate","aOrg","aRole","aAdd","notes","hDate","hHours","hNote","hAdd"])$(id).disabled=!writable;
+}
+
+// storage
+let db=null, refs={}; const writing={progress:false,private:false}, dirty={progress:false,private:false};
+function setStatus(t){$("status").textContent=t}
+async function save(which){
+  render();
+  if(!db||!writable){setStatus("Not saved: storage is not available in this view.");return}
+  dirty[which]=true; if(writing[which])return;
+  writing[which]=true; setStatus("Saving…");
+  try{while(dirty[which]){dirty[which]=false;await refs[which].set(clone(which==="progress"?progress:priv))}setStatus("Saved.")}
+  catch(e){if(e&&e.code==="invalid_argument"){writable=false;render();setStatus("Read-only: this view can't change the tracker.")}else setStatus("Not saved ("+((e&&e.code)||"error")+"). Try again.")}
+  finally{writing[which]=false}
+}
+function toggle(id,on){if(on)progress.done[id]=todayStr();else delete progress.done[id];save("progress")}
+$("prev").onclick=()=>{selWeek=Math.max(1,selWeek-1);render()};
+$("next").onclick=()=>{selWeek=Math.min(WEEKS,selWeek+1);render()};
+$("today").onclick=()=>{selWeek=currentWeek();render()};
+$("startSave").onclick=()=>{const v=$("startInput").value;if(!isDate(v))return;progress.start=v;selWeek=currentWeek();save("progress")};
+$("changeStart").onclick=()=>{$("startInput").value=progress.start||"";$("startSheet").classList.remove("hide");$("startInput").focus()};
+$("hAdd").onclick=()=>{const d=$("hDate").value,n=Number($("hHours").value);if(!isDate(d)||!(n>0))return;progress.hours.push({date:d,hours:n,note:$("hNote").value.trim()});$("hHours").value="";$("hNote").value="";save("progress")};
+$("tAdd").onclick=()=>{const v=$("tName").value.trim();if(!v)return;priv.targets.push(v);$("tName").value="";save("private")};
+$("aAdd").onclick=()=>{const org=$("aOrg").value.trim();if(!org)return;priv.applications.push({date:$("aDate").value||todayStr(),org,role:$("aRole").value.trim(),status:"Applied"});$("aOrg").value="";$("aRole").value="";save("private")};
+let notesTimer=null;$("notes").oninput=()=>{clearTimeout(notesTimer);notesTimer=setTimeout(()=>{priv.notes=$("notes").value;save("private")},800)};
+$("hDate").value=todayStr();
+
+render();
+(async()=>{
+  const fail=t=>{online=false;render();setStatus(t)};
+  const timer=setTimeout(()=>fail("Storage can't be reached yet. Showing the plan only; changes won't be saved."),10000);
+  try{db=await window.claude?.use?.("db")}catch{db=null}
+  if(!db){clearTimeout(timer);writable=false;fail("Storage isn't available in this view. Showing the plan only.");return}
+  try{const user=await window.claude.use("user");if(user&&typeof user.isOwner==="function"&&(await user.isOwner())===false)writable=false}catch{}
+  refs={progress:db.doc("fde/progress"),private:db.doc("fde/private")};
+  const seen={progress:false,private:false};
+  for(const k of["progress","private"]){
+    refs[k].onSnapshot(s=>{
+      if(!writing[k]){if(k==="progress")progress=normProgress(s.exists?clone(s.data()):null);else priv=normPrivate(s.exists?clone(s.data()):null)}
+      if(!s.metadata.fromCache)seen[k]=true;
+      if(seen.progress&&seen.private){clearTimeout(timer);online=true;if(!writing.progress&&!writing.private)setStatus(writable?"Up to date.":"Read-only view.")}
+      if(k==="progress"&&!render.once){render.once=true;selWeek=currentWeek()}
+      render();
+    },e=>{clearTimeout(timer);fail("Storage stopped responding ("+e.code+"). Reload to try again.")});
+  }
+})();
+</script>
+</body>
+</html>

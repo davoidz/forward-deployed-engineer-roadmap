@@ -31,6 +31,15 @@ A working toolchain, a clean public profile, and an honest measurement of where 
 - [ ] W01-10 | 3h | Watch the Step 0 video; read 'What is Generative AI?' and 'How does an LLM work?' | read
 - [ ] W01-11 | 0.5h | Phase 0 gate: coach confirms toolchain, hook and recorded baseline | gate
 
+## Tracker
+
+- Page: https://claude.ai/artifact/R2oAxtonxVTUzoR2ip1WSW (private to you; slug `c29b86a6-f0a9-4672-8af5-88c05f77d5ab`).
+- Storage: the page's database, readable and writable by the owner only. Two documents:
+  - `fde/progress`: `{"start": "YYYY-MM-DD", "done": {"W01-1": "YYYY-MM-DD"}, "gates": {"0": {"passed": true, "date": "YYYY-MM-DD", "note": "..."}}, "hours": [{"date": "YYYY-MM-DD", "hours": 2.5, "note": "..."}]}`
+  - `fde/private`: `{"targets": ["..."], "applications": [{"date", "org", "role", "status"}], "notes": "..."}`
+- The coach reads and writes these with the artifact database tools (`db_get`, `db_write` with `ifVersion`). Gates are written only by the coach.
+- The page inlines the plan. After changing any file in `program/`, run `uv run python -m tools.build_tracker` and republish `tracker/index.html`.
+
 ## Gate
 
 The coach checks that `uv run pytest` runs, that the pre-commit hook is active (`git config core.hooksPath` prints `.githooks`), that `.private/forbidden-words.txt` exists, and that the baseline result is in the journal.

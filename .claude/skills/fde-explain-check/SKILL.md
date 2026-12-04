@@ -17,7 +17,7 @@ description: Verify he owns his code - pick functions, have him explain and modi
 2. Run the ordinary check above on the gate's code.
 3. Pass only if every item is checked.
 4. On a pass:
-   - Update the tracker's `progress.gates.<phase>` to `{"passed": true, "date": <today>, "note": <one line>}`.
+   - Update the tracker's `fde/progress` document, field `gates.<phase>` (`db_get`, then `db_write` `merge` with `ifVersion`), to `{"passed": true, "date": <today>, "note": <one line>}`.
    - For Phase 1, set `coach/state.md` to `mode: pairing`, `phase: 2`, `phase1_gate_passed: yes` and commit it.
    - For other phases, update `phase:` in `coach/state.md`.
 5. On a fail: record what's missing in the journal and in `progress.gates.<phase>.note`; propose the next attempt date.
