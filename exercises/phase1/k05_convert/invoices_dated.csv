@@ -1,0 +1,11 @@
+invoice_id,supplier,date,net,vat_rate,vat,gross
+INV-001,Fournitures Martin,2026-01-15,100.00,0.20,20.00,120.00
+INV-002,Bürobedarf Weber GmbH,2026-01-28,250.00,0.19,47.50,297.50
+INV-003,Papeterie Dubois,2026-02-03,80.00,0.20,18.00,98.00
+INV-004,Imprimerie Laurent,2026-02-10,1200.00,0.20,240.00,1440.00
+INV-005,Logistik Braun,2026-02-21,430.50,0.19,81.80,512.30
+INV-006,Nettoyage Pro,2026-03-02,75.00,0.20,15.00,90.00
+INV-007,Café Rousseau,2026-03-09,42.00,0.055,2.31,45.00
+INV-008,Elektro Schulz,2026-03-15,999.99,0.19,190.00,1189.99
+INV-009,,2026-03-20,60.00,0.20,12.00,72.00
+INV-010,Transports Girard,2026-03-31,315.25,0.20,63.05,378.30

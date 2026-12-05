@@ -1,0 +1,11 @@
+invoice_id,supplier,net,vat_rate,vat,gross
+INV-001,Fournitures Martin,100.00,0.20,20.00,120.00
+INV-002,Bürobedarf Weber GmbH,250.00,0.19,47.50,297.50
+INV-003,Papeterie Dubois,80.00,0.20,18.00,98.00
+INV-004,Imprimerie Laurent,1200.00,0.20,240.00,1440.00
+INV-005,Logistik Braun,430.50,0.19,81.80,512.30
+INV-006,Nettoyage Pro,75.00,0.20,15.00,90.00
+INV-007,Café Rousseau,42.00,0.055,2.31,45.00
+INV-008,Elektro Schulz,999.99,0.19,190.00,1189.99
+INV-009,,60.00,0.20,12.00,72.00
+INV-010,Transports Girard,315.25,0.20,63.05,378.30
